@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: marketingevolution
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: marketingevolution}
+  template:
+    metadata:
+      labels: {app: marketingevolution}
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+      containers:
+        - name: api
+          image: marketingevolution:local
+          ports: [{containerPort: 8080}]
+          envFrom: [{secretRef: {name: marketingevolution-credentials}}]
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: ["ALL"]}}
+          resources:
+            requests: {cpu: "250m", memory: "128Mi"}
+            limits: {cpu: "2", memory: "512Mi"}
+          readinessProbe:
+            httpGet: {path: /healthz, port: 8080}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: marketingevolution-data}
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: marketingevolution-data}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: 2Gi}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: marketingevolution}
+spec:
+  selector: {app: marketingevolution}
+  ports: [{port: 8080, targetPort: 8080}]
