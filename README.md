@@ -26,6 +26,10 @@ Inspired by Adobe's Audience Agent, Journey Agent, Experimentation Agent and Age
 - [Animated architecture gallery](#animated-architecture-gallery)
 - [Roadmap](#roadmap)
 
+## v0.2 advanced research extension
+
+See the updated capability matrix at the end of this README. The v0.1 matrix below describes the initial implementation.
+
 ## Capability matrix
 
 | Capability | v0.1 implementation and boundary |
@@ -242,3 +246,42 @@ python -m marketingevolution.dashboard --db demo.db --out dashboard.html
 ```
 
 Open dashboard.html locally to inspect the actual evidence registry and synthetic multi-day metrics. The HTML is static, not a live web application. See [journey and trial methodology](docs/JOURNEY.md).
+
+
+## v0.2: Advanced marketing intelligence research
+
+![Advanced research architecture](docs/graphics/advanced.svg)
+
+| Capability | Implemented scope | Validation boundary |
+|---|---|---|
+| Live model proposals | OpenAI structured policy JSON; explicit opt-in | Live provider call not executed |
+| Semantic GraphRAG | Bounded graph candidates + real embedding API cosine rerank | Live embedding evaluation pending |
+| Distributed search | ProcessPoolExecutor and optional Ray cluster task waves | Multi-host cluster not tested |
+| Multi-agent reinforcement learning | Three cooperative independent tabular bandits | One-step synthetic RL, not deep MARL |
+| Journey Optimizer | Fixed read-only list journeys API | Credentials required |
+| GenStudio | Experimental read-only experiences client | Exact version and live access require confirmation |
+| Real-data evaluation | Strict two-arm aggregate CSV and equal-allocation SRM diagnostic | Real dataset not supplied |
+| Multi-generation policy improvement | Fixed search, fresh holdout, stop on failure; offline only | No unrestricted recursive AI self-improvement or source modification |
+| Tenant separation | Per-tenant SQLite stores and distinct credentials, mounted routes | Single process; no hardened enterprise isolation certification |
+| Performance benchmark | Measured throughput, p50/p95/p99, memory | Production-scale measurements not performed |
+
+### Advanced execution
+
+```bash
+python -m marketingevolution.research --n 1000 --generations 3 --workers 2
+python -m marketingevolution.research --team
+python -m marketingevolution.research --allow-network --n 1000
+pip install -e '.[distributed]'
+# Start/connect to an authorized private Ray cluster separately.
+python -m marketingevolution.research --ray --workers 4
+python -m marketingevolution.adobe_extended journeys
+python -m marketingevolution.adobe_extended experiences
+python -m marketingevolution.offline_eval counts.csv --confirm-authorized-aggregates
+python bench/scale.py --n 5000 --requests 20 --workers 4
+```
+
+No network request occurs in offline mode. Set OPENAI_API_KEY, ME_CHAT_MODEL and ME_EMBED_MODEL only for explicit model runs. Model proposals are confined to the same fixed policy catalog and never access tools or customer records. Exhaustive catalog search can already find the best training candidate in that space, so model proposals are an integration experiment rather than a claim of additional optimization power. Separate holdout evaluation is not a proof of real-world lift. The offline evolution runner never changes the deployed release registry.
+
+![Animated research pipeline](docs/animations/advanced.svg)
+
+See [advanced system design and integration runbook](docs/ADVANCED.md) for details, limitations and isolation setup.
