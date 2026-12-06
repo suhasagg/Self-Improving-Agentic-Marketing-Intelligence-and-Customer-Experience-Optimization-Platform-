@@ -225,3 +225,20 @@ The SVGs contain no JavaScript or external assets. The moving dot depicts concep
 - Customer journey simulation beyond a single decision.
 
 These are proposed enhancements, not delivered capabilities. The current release is a reproducible starting point for marketing-agent policy evolution, not a production-certified self-modifying AI.
+
+
+## Multi-period journey analysis and interactive-ready evidence dashboard
+
+![Multi-period journey](docs/graphics/journey.svg)
+
+The separate multi-day journey simulator models up to 30 days, with campaign budget caps, per-person contact constraints, conversion termination and lifecycle cohort reporting. It is an analysis module; the policy search still optimizes the original one-step synthetic environment.
+
+The randomized trial utility evaluates aggregate conversion counts from externally defined control and treatment arms, returning absolute and relative lift and an approximate interval where appropriate. It does not establish that the trial was randomized or that causal assumptions hold.
+
+```bash
+python -m marketingevolution.journey --db demo.db simulate --days 7 --n 1000 --budget 40
+python -m marketingevolution.journey trial 1000 100 1000 150
+python -m marketingevolution.dashboard --db demo.db --out dashboard.html
+```
+
+Open dashboard.html locally to inspect the actual evidence registry and synthetic multi-day metrics. The HTML is static, not a live web application. See [journey and trial methodology](docs/JOURNEY.md).
