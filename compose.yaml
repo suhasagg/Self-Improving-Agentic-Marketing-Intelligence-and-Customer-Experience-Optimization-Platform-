@@ -1,0 +1,14 @@
+services:
+  api:
+    build: .
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      ME_READ_TOKEN: ${ME_READ_TOKEN:?set read token}
+      ME_OPERATOR_TOKEN: ${ME_OPERATOR_TOKEN:?set operator token}
+    volumes: ["state:/data"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  state: {}
