@@ -285,3 +285,14 @@ No network request occurs in offline mode. Set OPENAI_API_KEY, ME_CHAT_MODEL and
 ![Animated research pipeline](docs/animations/advanced.svg)
 
 See [advanced system design and integration runbook](docs/ADVANCED.md) for details, limitations and isolation setup.
+
+
+### Run semantic evidence retrieval and model-only policy discovery
+
+```bash
+python -m marketingevolution.evidence --db demo.db --root experiment:EXPERIMENT_ID --question "threshold and campaign outcomes"
+python -m marketingevolution.evidence --db demo.db --root experiment:EXPERIMENT_ID --question "conversion outcomes" --semantic --confirm-network
+python -m marketingevolution.research --allow-network --model-only --n 1000
+```
+
+The enriched evidence graph contains actual local synthetic experiment results and policy configuration, rather than just hashes. Embedding egress requires explicit confirmation; do not send private customer data. Model-only mode selects a valid model-proposed policy within the same fixed search space, then applies the unchanged independent gate; catalog mode is the deterministic comparator. Neither mode changes the live registry. CI separates dependency-free compilation and smoke tests from dependency-based tests and disables matrix fail-fast so individual failures can be diagnosed.

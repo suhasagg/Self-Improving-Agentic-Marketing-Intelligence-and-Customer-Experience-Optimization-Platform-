@@ -8,7 +8,7 @@ from fastapi.security import HTTPBearer,HTTPAuthorizationCredentials
 from pydantic import BaseModel,Field
 from .store import Store,Conflict
 from .core import population,evaluate,plan
-from .graph import Graph
+from .evidence import build_graph
 class Study(BaseModel):
     n:int=Field(1000,ge=300,le=5000,strict=True)
 class Promotion(BaseModel):
@@ -20,7 +20,7 @@ def create_app(store=None,reader=None,operator=None):
     operator=operator or os.environ.get("ME_OPERATOR_TOKEN","")
     if min(len(reader),len(operator))<32 or reader==operator or not reader.isascii() or not operator.isascii():
         raise RuntimeError("distinct ASCII read/operator tokens of at least 32 characters required")
-    app=FastAPI(title="MarketingEvolution OS",version="0.1.0")
+    app=FastAPI(title="MarketingEvolution OS",version="0.2.0")
     bearer=HTTPBearer(auto_error=False);slots=BoundedSemaphore(1)
     def role(c:HTTPAuthorizationCredentials|None=Depends(bearer)):
         token=c.credentials if c else ""
@@ -59,7 +59,7 @@ def create_app(store=None,reader=None,operator=None):
         return {"synthetic":True,"metrics":m,"example_plan":plan(p,people[0])}
     @app.get("/v1/evidence",dependencies=[Depends(role)])
     def evidence(root:str,question:str="policy"):
-        return call(Graph(store.history(100)).retrieve,root,question)
+        return call(build_graph(store).retrieve,root,question)
     @app.get("/v1/audit/verify",dependencies=[Depends(admin)])
     def verify():return {"valid":store.verify()}
     return app

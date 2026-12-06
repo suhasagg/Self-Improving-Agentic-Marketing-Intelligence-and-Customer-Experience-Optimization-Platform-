@@ -3,9 +3,21 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m compileall -q marketingevolution tests bench
+      - run: python -c "import pathlib,xml.etree.ElementTree as E; [E.parse(p) for p in pathlib.Path('docs').rglob('*.svg')]"
+      - run: python -m marketingevolution.cli --db /tmp/demo.db evolve --n 500
+      - run: python -m marketingevolution.research --n 300 --generations 1 --workers 1
   test:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         python: ["3.11", "3.12", "3.13"]
     steps:
@@ -13,8 +25,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: pip install -e '.[dev,mcp]'
-      - run: python -m compileall -q marketingevolution
-      - run: pytest -q
-      - run: python -m marketingevolution.cli --db /tmp/demo.db evolve --n 500
-      - run: python -c "import pathlib,xml.etree.ElementTree as E; [E.parse(p) for p in pathlib.Path('docs').rglob('*.svg')]"
+      - run: python -m pip install -e '.[dev]'
+      - run: python -m pytest -q

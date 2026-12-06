@@ -20,7 +20,6 @@ def choose_parallel(people,workers=2,backend="process"):
     elif backend=="ray":
         import ray
         if not ray.is_initialized():raise RuntimeError("initialize an authorized Ray cluster explicitly")
-        remote=ray.remote(num_cpus=1)(_score)
         shared=ray.put(people)
         # One wave per configured worker count; bounded submitted tasks.
         @ray.remote(num_cpus=1)
@@ -38,21 +37,22 @@ def choose_parallel(people,workers=2,backend="process"):
     if not eligible:return Policy()
     return max(eligible,key=lambda pair:(pair[1]["net_per_customer"],pair[0].id))[0]
 
-def study(n=1000,generations=3,seed=123,workers=2,model=None,backend="process"):
+def study(n=1000,generations=3,seed=123,workers=2,model=None,backend="process",model_only=False):
     """Automatic selection only inside a synthetic offline experiment; never promotes Store."""
     if type(n) is not int or not 300<=n<=5000 or type(generations) is not int or not 1<=generations<=5:
         raise ValueError("study bounds")
+    if model_only and model is None:raise ValueError("model-only requires explicit model")
     r=random.Random(seed);baseline=Policy();history=[]
     # Fresh independently seeded samples per generation; publicly reproducible.
     for i in range(generations):
         train_seed=r.getrandbits(64);hold_seed=r.getrandbits(64)
         train=population(train_seed,n)
-        candidate=choose_parallel(train,workers,backend)
-        source="catalog"
+        candidate=baseline if model_only else choose_parallel(train,workers,backend)
+        source="baseline" if model_only else "catalog"
         if model is not None:
             proposal=model.propose(baseline,evaluate(baseline,train)[0])
             pm,_=evaluate(proposal,train);cm,_=evaluate(candidate,train)
-            if pm["violations"]==0 and pm["contact_rate"]<=.65 and pm["net_per_customer"]>cm["net_per_customer"]:
+            if pm["violations"]==0 and pm["contact_rate"]<=.65 and (model_only or pm["net_per_customer"]>cm["net_per_customer"]):
                 candidate=proposal;source="model"
         report=gate(baseline,candidate,population(hold_seed,n))
         entry={"generation":i+1,"train_seed":train_seed,"holdout_seed":hold_seed,
@@ -90,10 +90,12 @@ def main():
     p.add_argument("--workers",type=int,default=2);p.add_argument("--seed",type=int,default=123)
     p.add_argument("--allow-network",action="store_true");p.add_argument("--ray",action="store_true")
     p.add_argument("--team",action="store_true")
+    p.add_argument("--model-only",action="store_true")
     a=p.parse_args()
+    if a.model_only and not a.allow_network:p.error("--model-only requires --allow-network")
     if a.ray:
         import ray
         ray.init(address="auto")
-    result=train_team(a.seed) if a.team else study(a.n,a.generations,a.seed,a.workers,Model() if a.allow_network else None,"ray" if a.ray else "process")
+    result=train_team(a.seed) if a.team else study(a.n,a.generations,a.seed,a.workers,Model() if a.allow_network else None,"ray" if a.ray else "process",a.model_only)
     print(json.dumps(result,indent=2,allow_nan=False))
 if __name__=="__main__":main()

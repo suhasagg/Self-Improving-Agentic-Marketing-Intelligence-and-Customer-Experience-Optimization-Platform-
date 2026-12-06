@@ -43,3 +43,17 @@ def test_tenants(tmp_path,monkeypatch):
     assert client.get("/tenants/a/v1/active",headers={"Authorization":"Bearer "+"a"*32}).status_code==200
     assert client.get("/tenants/b/v1/active",headers={"Authorization":"Bearer "+"a"*32}).status_code==401
     assert (tmp_path/"a.db").exists() and (tmp_path/"b.db").exists()
+
+def test_model_only():
+    class Mock:
+        def propose(self,baseline,metrics):
+            return Policy(.25,"web","education",2,True)
+    report=study(n=300,generations=1,workers=1,model=Mock(),model_only=True)
+    assert report["history"][0]["proposal_source"]=="model"
+def test_evidence(tmp_path):
+    from marketingevolution.store import Store
+    from marketingevolution.evidence import build_graph
+    store=Store(tmp_path/"graph.db")
+    e=store.evolve(300)
+    rows=build_graph(store).retrieve("experiment:"+e["id"],"threshold")
+    assert any("threshold" in row["text"] for row in rows)
